@@ -1,0 +1,1500 @@
+﻿@page "/"
+@using System.Text.Json
+@using System.Globalization
+@using Syncfusion.Blazor.SfPdfViewer
+
+<div class="content-editor-app">
+
+    <!-- HEADER -->
+    <div class="app-header">
+        <div class="header-left">
+            <div class="app-icon">PDF</div>
+            <div>
+                <h2>PDF Content Editor</h2>
+                <p>Interactive API Showcase</p>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <span class="status-badge @(EnableContentEditor ? "active" : "inactive")">
+                @(EnableContentEditor ? "Editor Enabled" : "Editor Disabled")
+            </span>
+
+            <span class="status-badge @(IsContentEditorMode ? "active" : "inactive")">
+                @(IsContentEditorMode ? "Edit Mode" : "View Mode")
+            </span>
+
+            <span class="page-badge">
+                @PageCount Pages
+            </span>
+        </div>
+    </div>
+
+    <div class="workspace">
+
+        <!-- LEFT SIDEBAR -->
+        <aside class="api-sidebar">
+
+            <div class="sidebar-header">
+                <h3>Content Editor APIs</h3>
+                <p>Configure and execute PDF editing operations</p>
+            </div>
+
+            <!-- EDITOR SETTINGS -->
+            <details class="api-section" open>
+                <summary>Editor Settings</summary>
+
+                <div class="section-body">
+
+                    <label class="field-label">Content Editor</label>
+
+                    <div class="button-row">
+                        <button class="btn btn-primary"
+                                @onclick="EnableEditor">
+                            Enable
+                        </button>
+
+                        <button class="btn btn-outline"
+                                @onclick="DisableEditor">
+                            Disable
+                        </button>
+                    </div>
+
+                    <label class="field-label">Editing Mode</label>
+
+                    <div class="button-row">
+                        <button class="btn btn-primary"
+                                @onclick="EnterMode">
+                            Enter Mode
+                        </button>
+
+                        <button class="btn btn-outline"
+                                @onclick="ExitMode">
+                            Exit Mode
+                        </button>
+                    </div>
+
+                    <label class="field-label">Insertion Mode</label>
+
+                    <div class="button-row">
+                        <button class="btn btn-outline"
+                                @onclick="InsertText">
+                            Text
+                        </button>
+
+                        <button class="btn btn-outline"
+                                @onclick="InsertImage">
+                            Image
+                        </button>
+                    </div>
+
+                </div>
+            </details>
+
+            <!-- CONTENT PROPERTIES -->
+            <details class="api-section" open>
+                <summary>Content Properties</summary>
+
+                <div class="section-body">
+
+                    <label class="field-label">Page Number</label>
+                    <input class="form-input"
+                           type="number"
+                           min="1"
+                           max="@Math.Max(1, PageCount)"
+                           step="1"
+                           @bind="PageNumber"
+                           @bind:event="onchange" />
+
+                    <div class="field-grid">
+
+                        <div>
+                            <label class="field-label">X Position</label>
+                            <input class="form-input"
+                                   @bind="XText" />
+                        </div>
+
+                        <div>
+                            <label class="field-label">Y Position</label>
+                            <input class="form-input"
+                                   @bind="YText" />
+                        </div>
+
+                        <div>
+                            <label class="field-label">Width</label>
+                            <input class="form-input"
+                                   @bind="WText" />
+                        </div>
+
+                        <div>
+                            <label class="field-label">Height</label>
+                            <input class="form-input"
+                                   @bind="HText" />
+                        </div>
+
+                    </div>
+
+                </div>
+            </details>
+
+            <!-- ADD TEXT -->
+            <details class="api-section" open>
+                <summary>Add Text Content</summary>
+
+                <div class="section-body">
+
+                    <label class="field-label">Text Content</label>
+
+                    <textarea class="form-input"
+                              rows="3"
+                              @bind="TextValue">
+                    </textarea>
+
+                    <div class="field-grid">
+
+                        <div>
+                            <label class="field-label">Font Family</label>
+                            <select class="form-input"
+                                    @bind="FontFamily">
+                                <option value="Helvetica">Helvetica</option>
+                                <option value="TimesRoman">Times Roman</option>
+                                <option value="Courier">Courier</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="field-label">Font Size</label>
+                            <input class="form-input"
+                                   @bind="SizeText" />
+                        </div>
+
+                    </div>
+
+                    <label class="field-label">Font Color</label>
+
+                    <div class="color-row">
+                        <input type="color"
+                               class="color-picker"
+                               @bind="FontColor" />
+
+                        <input class="form-input"
+                               @bind="FontColor" />
+                    </div>
+
+                    <label class="field-label">Font Style</label>
+
+                    <select class="form-input"
+                            @bind="StyleName">
+                        <option value="None">Normal</option>
+                        <option value="Bold">Bold</option>
+                        <option value="Italic">Italic</option>
+                        <option value="BoldItalic">Bold Italic</option>
+                        <option value="Underline">Underline</option>
+                        <option value="Strikethrough">Strikethrough</option>
+                    </select>
+
+                    <label class="field-label">Text Alignment</label>
+
+                    <select class="form-input"
+                            @bind="AlignName">
+                        <option value="Left">Left</option>
+                        <option value="Center">Center</option>
+                        <option value="Right">Right</option>
+                    </select>
+
+                    <button class="btn btn-primary btn-full"
+                            @onclick="AddText">
+                        + Add Text
+                    </button>
+
+                </div>
+            </details>
+
+            <!-- ADD IMAGE -->
+            <details class="api-section">
+                <summary>Add Image Content</summary>
+
+                <div class="section-body">
+
+                    <label class="field-label">Image Format</label>
+
+                    <input class="form-input"
+                           value="PNG"
+                           readonly />
+
+                    <p class="section-description">
+                        Insert a sample PNG image into the PDF document
+                        using the configured page number and bounds.
+                    </p>
+
+                    <button class="btn btn-primary btn-full"
+                            @onclick="AddImage">
+                        + Add Image
+                    </button>
+
+                </div>
+            </details>
+
+            <!-- GET CONTENT -->
+            <details class="api-section">
+                <summary>Retrieve Content</summary>
+
+                <div class="section-body">
+
+                    <label class="field-label">Retrieve All Pages</label>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="GetAll">
+                        GetContentsAsync
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="GetText">
+                        GetTextContentsAsync
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="GetImage">
+                        GetImageContentsAsync
+                    </button>
+
+                    <div class="section-divider"></div>
+
+                    <label class="field-label">
+                        Filter by Page Number
+                    </label>
+
+                    <input class="form-input"
+                           type="number"
+                           min="1"
+                           max="@Math.Max(1, PageCount)"
+                           step="1"
+                           placeholder="All pages"
+                           @bind="QueryPageNumber"
+                           @bind:event="onchange" />
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="GetAllByQueryPage">
+                        GetContentsAsync(page)
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="GetTextByQueryPage">
+                        GetTextContentsAsync(page)
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="GetImageByQueryPage">
+                        GetImageContentsAsync(page)
+                    </button>
+
+                </div>
+            </details>
+
+            <!-- DELETE CONTENT -->
+            <details class="api-section">
+                <summary>Delete Content</summary>
+
+                <div class="section-body">
+
+                    <label class="field-label">Delete Last Added</label>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="DeleteLastById">
+                        Delete Last by ID
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="DeleteLastByObject">
+                        Delete Last by Object
+                    </button>
+
+                    <label class="field-label">Delete Last Two</label>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="DeleteLastTwoById">
+                        Delete Two by IDs
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="DeleteLastTwoByObject">
+                        Delete Two by Objects
+                    </button>
+
+                    <div class="section-divider"></div>
+
+                    <label class="field-label">Delete by Custom ID</label>
+
+                    <input class="form-input"
+                           placeholder="Enter content ID"
+                           @bind="DeleteIdText" />
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="DeleteByTypedId">
+                        Delete by ID
+                    </button>
+
+                    <button class="btn btn-danger btn-full"
+                            @onclick="DeleteAll">
+                        Delete All Content
+                    </button>
+
+                </div>
+            </details>
+
+            <!-- REORDER -->
+            <details class="api-section">
+                <summary>Reorder Content</summary>
+
+                <div class="section-body">
+
+                    <p class="section-description">
+                        Change the stacking order of the last added content.
+                    </p>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="() => Reorder(ContentOrderAction.BringToFront)">
+                        Bring to Front
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="() => Reorder(ContentOrderAction.BringForward)">
+                        Bring Forward
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="() => Reorder(ContentOrderAction.SendBackward)">
+                        Send Backward
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="() => Reorder(ContentOrderAction.SendToBack)">
+                        Send to Back
+                    </button>
+
+                    <button class="btn btn-outline btn-full"
+                            @onclick="ReorderFirst">
+                        Reorder First Content
+                    </button>
+
+                </div>
+            </details>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="viewer-workspace">
+
+            <!-- VIEWER HEADER -->
+            <div class="viewer-header">
+
+                <div>
+                    <h3>Document Preview</h3>
+                    <p>PDF Succinctly.pdf</p>
+                </div>
+
+                <div class="viewer-actions">
+                    <span class="viewer-info">
+                        Page Count: @PageCount
+                    </span>
+                </div>
+
+            </div>
+
+            <!-- PDF VIEWER -->
+            <div class="pdf-container">
+
+                <SfPdfViewer2 @ref="Viewer"
+                              ID="content-editor-viewer"
+                              DocumentPath="https://cdn.syncfusion.com/content/pdf/pdf-succinctly.pdf"
+                              Height="100%"
+                              Width="100%"
+                              EnableContentEditor="@EnableContentEditor"
+                              @bind-IsContentEditorMode="IsContentEditorMode">
+
+                    <PdfViewerEvents DocumentLoaded="DocumentLoaded">
+                    </PdfViewerEvents>
+
+                </SfPdfViewer2>
+
+            </div>
+
+            <!-- RESULTS PANEL -->
+            <div class="results-panel">
+
+                <div class="results-header">
+                    <div>
+                        <h3>API Execution Results</h3>
+                        <p>Monitor API responses and content information</p>
+                    </div>
+
+                    <button class="btn btn-outline"
+                            @onclick="ClearResults">
+                        Clear Results
+                    </button>
+                </div>
+
+                <div class="result-stats">
+
+                    <div class="stat-card">
+                        <span>API Calls</span>
+                        <strong>@Sequence</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Last Content Type</span>
+                        <strong>@(string.IsNullOrEmpty(LastType) ? "N/A" : LastType)</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Result Count</span>
+                        <strong>@(string.IsNullOrEmpty(LastCount) ? "N/A" : LastCount)</strong>
+                    </div>
+
+                    <div class="stat-card">
+                        <span>Execution Status</span>
+                        <strong class="@(string.IsNullOrEmpty(LastError) ? "success-text" : "error-text")">
+                            @(Sequence == 0
+                              ? "Ready"
+                              : string.IsNullOrEmpty(LastError)
+                                  ? "Success"
+                                  : "Error")
+                        </strong>
+                    </div>
+
+                </div>
+
+                <div class="result-details">
+
+                    <div class="result-item">
+                        <label>Last API Call</label>
+                        <div>@LastCall</div>
+                    </div>
+
+                    <div class="result-item">
+                        <label>Last Content ID</label>
+                        <div class="result-value">@LastId</div>
+                    </div>
+
+                    <div class="result-item">
+                        <label>Previous Content ID</label>
+                        <div class="result-value">@PreviousId</div>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(LastError))
+                    {
+                        <div class="error-box">
+                            <strong>Error:</strong> @LastError
+                        </div>
+                    }
+
+                    <div class="result-item">
+                        <label>API Response</label>
+
+                        <pre class="json-output">@LastResult</pre>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<style>
+
+    * {
+        box-sizing: border-box;
+    }
+
+    html, body {
+        margin: 0;
+        padding: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #f5f7fb;
+    }
+
+    .content-editor-app {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: #f5f7fb;
+        color: #1e293b;
+    }
+
+    /* HEADER */
+
+    .app-header {
+        height: 76px;
+        flex-shrink: 0;
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 24px;
+        gap: 16px;
+    }
+
+    .header-left {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .app-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: #2563eb;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .header-left h2 {
+        font-size: 20px;
+        margin: 0;
+        font-weight: 650;
+    }
+
+    .header-left p {
+        font-size: 12px;
+        color: #64748b;
+        margin: 4px 0 0;
+    }
+
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .status-badge {
+        padding: 7px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+        .status-badge.active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-badge.inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+    .page-badge {
+        background: #eff6ff;
+        color: #1d4ed8;
+        padding: 7px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    /* WORKSPACE */
+
+    .workspace {
+        display: flex;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    /* SIDEBAR */
+
+    .api-sidebar {
+        width: 340px;
+        flex-shrink: 0;
+        background: #ffffff;
+        border-right: 1px solid #e2e8f0;
+        overflow-y: auto;
+        padding: 18px;
+    }
+
+    .sidebar-header {
+        margin-bottom: 20px;
+    }
+
+        .sidebar-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 650;
+        }
+
+        .sidebar-header p {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-top: 6px;
+        }
+
+    /* API SECTIONS */
+
+    .api-section {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        margin-bottom: 12px;
+        overflow: hidden;
+        background: white;
+    }
+
+        .api-section summary {
+            padding: 15px;
+            font-size: 13px;
+            font-weight: 650;
+            cursor: pointer;
+            background: #f8fafc;
+            user-select: none;
+        }
+
+        .api-section[open] summary {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border-bottom: 1px solid #dbeafe;
+        }
+
+    .section-body {
+        padding: 15px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    .section-description {
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.6;
+        margin: 0 0 8px;
+    }
+
+    .section-divider {
+        height: 1px;
+        background: #e2e8f0;
+        margin: 8px 0;
+    }
+
+    /* FORM CONTROLS */
+
+    .field-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #475569;
+        margin-top: 4px;
+    }
+
+    .form-input {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 11px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        background: white;
+        color: #1e293b;
+        font-size: 13px;
+        outline: none;
+        font-family: inherit;
+    }
+
+        .form-input:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px #dbeafe;
+        }
+
+    textarea.form-input {
+        resize: vertical;
+    }
+
+    .field-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+        .field-grid > div {
+            min-width: 0;
+        }
+
+    .color-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .color-picker {
+        width: 48px;
+        height: 40px;
+        padding: 3px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+
+    /* BUTTONS */
+
+    .button-row {
+        display: flex;
+        gap: 8px;
+    }
+
+        .button-row .btn {
+            flex: 1;
+        }
+
+    .btn {
+        border: 1px solid transparent;
+        border-radius: 7px;
+        padding: 10px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s, border-color 0.2s;
+        font-family: inherit;
+    }
+
+    .btn-primary {
+        background: #2563eb;
+        color: white;
+    }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+    .btn-outline {
+        background: white;
+        color: #334155;
+        border-color: #cbd5e1;
+    }
+
+        .btn-outline:hover {
+            background: #eff6ff;
+            border-color: #93c5fd;
+            color: #1d4ed8;
+        }
+
+    .btn-danger {
+        background: #dc2626;
+        color: white;
+    }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+    .btn-full {
+        width: 100%;
+    }
+
+    /* VIEWER */
+
+    .viewer-workspace {
+        flex: 1;
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        padding: 18px;
+        gap: 16px;
+    }
+
+    .viewer-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: white;
+        padding: 14px 18px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+    }
+
+        .viewer-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 650;
+        }
+
+        .viewer-header p {
+            margin: 5px 0 0;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+    .viewer-info {
+        font-size: 12px;
+        color: #475569;
+        font-weight: 600;
+    }
+
+    .pdf-container {
+        height: 620px;
+        min-height: 450px;
+        flex-shrink: 0;
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    /* RESULTS */
+
+    .results-panel {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 18px;
+    }
+
+    .results-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+        .results-header h3 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 650;
+        }
+
+        .results-header p {
+            margin: 5px 0 0;
+            font-size: 12px;
+            color: #64748b;
+        }
+
+    .result-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+    .stat-card {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 14px;
+        min-width: 0;
+    }
+
+        .stat-card span {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 8px;
+        }
+
+        .stat-card strong {
+            font-size: 16px;
+            color: #0f172a;
+            overflow-wrap: anywhere;
+        }
+
+        .stat-card .success-text {
+            color: #16a34a;
+        }
+
+        .stat-card .error-text {
+            color: #dc2626;
+        }
+
+    .result-details {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .result-item label {
+        display: block;
+        font-size: 12px;
+        font-weight: 650;
+        margin-bottom: 6px;
+        color: #475569;
+    }
+
+    .result-item > div {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .result-value {
+        padding: 10px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        font-family: Consolas, monospace;
+    }
+
+    .json-output {
+        background: #0f172a;
+        color: #e2e8f0;
+        padding: 16px;
+        border-radius: 8px;
+        font-size: 12px;
+        line-height: 1.6;
+        overflow: auto;
+        max-height: 240px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+    }
+
+    .error-box {
+        padding: 12px;
+        background: #fef2f2;
+        color: #b91c1c;
+        border: 1px solid #fecaca;
+        border-radius: 7px;
+        font-size: 12px;
+    }
+
+    /* RESPONSIVE */
+
+    @@media (max-width: 1100px) {
+
+        .api-sidebar {
+            width: 300px;
+        }
+
+        .result-stats {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 768px) {
+
+        .content-editor-app {
+            height: auto;
+            min-height: 100vh;
+        }
+
+        .app-header {
+            height: auto;
+            flex-wrap: wrap;
+        }
+
+        .workspace {
+            flex-direction: column;
+            overflow: visible;
+        }
+
+        .api-sidebar {
+            width: 100%;
+            max-height: 450px;
+            border-right: none;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .viewer-workspace {
+            overflow: visible;
+            padding: 12px;
+        }
+
+        .pdf-container {
+            height: 550px;
+            min-height: 400px;
+        }
+
+        .results-header {
+            flex-wrap: wrap;
+        }
+    }
+
+</style>
+
+@code {
+
+    private const string PngBase64 =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+    private SfPdfViewer2 Viewer = default!;
+
+    private bool IsContentEditorMode { get; set; }
+
+    private bool EnableContentEditor { get; set; } = true;
+
+    private int PageCount { get; set; }
+
+    // Content properties
+
+    private int PageNumber
+    {
+        get => _pageNumber;
+
+        set
+        {
+            int maxPage = Math.Max(1, PageCount);
+
+            _pageNumber = Math.Clamp(value, 1, maxPage);
+        }
+    }
+
+    private int _pageNumber = 1;
+    private string XText { get; set; } = "100";
+    private string YText { get; set; } = "100";
+    private string WText { get; set; } = "200";
+    private string HText { get; set; } = "40";
+
+    // Text properties
+
+    private string TextValue { get; set; } = "Hello Content Editor";
+    private string FontFamily { get; set; } = "Helvetica";
+    private string SizeText { get; set; } = "14";
+    private string FontColor { get; set; } = "#FF0000";
+    private string StyleName { get; set; } = "None";
+    private string AlignName { get; set; } = "Left";
+
+    // Image properties
+
+    private string ImageFormat { get; set; } = "PNG";
+
+    // Query properties
+
+    private string DeleteIdText { get; set; } = "";
+    private int? _queryPageNumber;
+
+    private int? QueryPageNumber
+    {
+        get => _queryPageNumber;
+
+        set
+        {
+            if (!value.HasValue)
+            {
+                _queryPageNumber = null;
+                return;
+            }
+
+            int maxPage = Math.Max(1, PageCount);
+
+            _queryPageNumber = Math.Clamp(
+                value.Value,
+                1,
+                maxPage
+            );
+        }
+    }
+
+    private int? QueryPage => QueryPageNumber;
+    // API results
+
+    private string LastId { get; set; } = "";
+    private string PreviousId { get; set; } = "";
+    private string LastType { get; set; } = "";
+
+    private int Sequence { get; set; }
+
+    private string LastCall { get; set; } = "";
+    private string LastCount { get; set; } = "";
+    private string LastError { get; set; } = "";
+    private string LastResult { get; set; } = "";
+
+    private PdfContentElement? LastElement;
+    private PdfContentElement? PreviousElement;
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new JsonSerializerOptions
+        {
+            WriteIndented = true
+        };
+
+    // Helper methods
+    private double ParseDouble(string value)
+    {
+        return double.TryParse(
+            value,
+            NumberStyles.Float,
+            CultureInfo.InvariantCulture,
+            out double parsed)
+            ? parsed
+            : 0;
+    }
+
+    private Bound BuildBounds()
+    {
+        return new Bound
+        {
+            X = ParseDouble(XText),
+            Y = ParseDouble(YText),
+            Width = ParseDouble(WText),
+            Height = ParseDouble(HText)
+        };
+    }
+
+    private FontStyle BuildFontStyle()
+    {
+        return StyleName switch
+        {
+            "Bold" => FontStyle.Bold,
+            "Italic" => FontStyle.Italic,
+            "BoldItalic" => FontStyle.Bold | FontStyle.Italic,
+            "Underline" => FontStyle.Underline,
+            "Strikethrough" => FontStyle.Strikethrough,
+            _ => FontStyle.None
+        };
+    }
+
+    private TextAlignment BuildAlign()
+    {
+        return AlignName switch
+        {
+            "Center" => TextAlignment.Center,
+            "Right" => TextAlignment.Right,
+            _ => TextAlignment.Left
+        };
+    }
+
+    private byte[] BuildImageData()
+    {
+        return Convert.FromBase64String(PngBase64);
+    }
+
+    private void Remember(PdfContentElement? element)
+    {
+        if (element == null)
+            return;
+
+        PreviousElement = LastElement;
+        PreviousId = LastElement?.Id ?? "";
+
+        LastElement = element;
+        LastId = element.Id ?? "";
+        LastType = element.Type.ToString();
+    }
+
+    private void Report(string call, object? result, int? count = null)
+    {
+        Sequence++;
+
+        LastCall = call;
+        LastError = "";
+
+        LastCount = count.HasValue
+            ? count.Value.ToString()
+            : "";
+
+        LastResult = result == null
+            ? "null"
+            : JsonSerializer.Serialize(
+                result,
+                result.GetType(),
+                JsonOptions);
+    }
+
+    private void ReportError(string call, Exception ex)
+    {
+        Sequence++;
+
+        LastCall = call;
+        LastCount = "";
+        LastResult = "";
+
+        LastError = $"{ex.GetType().Name}: {ex.Message}";
+    }
+
+    private async Task Guard(string call, Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            ReportError(call, ex);
+        }
+    }
+
+    private void ClearResults()
+    {
+        LastCall = "";
+        LastCount = "";
+        LastError = "";
+        LastResult = "";
+    }
+    private Task DocumentLoaded(LoadEventArgs args)
+    {
+        PageCount = Viewer.PageCount;
+
+        PageNumber = 1;
+        QueryPageNumber = null;
+
+        return Task.CompletedTask;
+    }
+    // Editor settings
+
+    private Task EnterMode()
+    {
+        IsContentEditorMode = true;
+        return Task.CompletedTask;
+    }
+
+    private Task ExitMode()
+    {
+        IsContentEditorMode = false;
+        return Task.CompletedTask;
+    }
+
+    private Task EnableEditor()
+    {
+        EnableContentEditor = true;
+        return Task.CompletedTask;
+    }
+
+    private Task DisableEditor()
+    {
+        EnableContentEditor = false;
+        return Task.CompletedTask;
+    }
+
+    // Insertion mode APIs
+
+    private Task InsertText() =>
+        Guard("SetContentInsertionModeAsync(Text)", async () =>
+        {
+            await Viewer.SetContentInsertionModeAsync(ContentType.Text);
+
+            Report("SetContentInsertionModeAsync(Text)", "Success");
+        });
+
+    private Task InsertImage() =>
+        Guard("SetContentInsertionModeAsync(Image)", async () =>
+        {
+            await Viewer.SetContentInsertionModeAsync(ContentType.Image);
+
+            Report("SetContentInsertionModeAsync(Image)", "Success");
+        });
+    // Retrieve APIs
+
+    private Task GetAll() =>
+        Guard("GetContentsAsync()", async () =>
+        {
+            var items = await Viewer.GetContentsAsync();
+
+            Report("GetContentsAsync()", items, items.Count);
+        });
+
+    private Task GetText() =>
+        Guard("GetTextContentsAsync()", async () =>
+        {
+            var items = await Viewer.GetTextContentsAsync();
+
+            Report("GetTextContentsAsync()", items, items.Count);
+        });
+
+    private Task GetImage() =>
+        Guard("GetImageContentsAsync()", async () =>
+        {
+            var items = await Viewer.GetImageContentsAsync();
+
+            Report("GetImageContentsAsync()", items, items.Count);
+        });
+
+    private Task GetAllByQueryPage() =>
+        Guard("GetContentsAsync(page)", async () =>
+        {
+            var items = await Viewer.GetContentsAsync(QueryPage);
+
+            Report("GetContentsAsync(page)", items, items.Count);
+        });
+
+    private Task GetTextByQueryPage() =>
+        Guard("GetTextContentsAsync(page)", async () =>
+        {
+            var items = await Viewer.GetTextContentsAsync(QueryPage);
+
+            Report("GetTextContentsAsync(page)", items, items.Count);
+        });
+
+    private Task GetImageByQueryPage() =>
+        Guard("GetImageContentsAsync(page)", async () =>
+        {
+            var items = await Viewer.GetImageContentsAsync(QueryPage);
+
+            Report("GetImageContentsAsync(page)", items, items.Count);
+        });
+
+    // Add text API
+
+    private Task AddText() =>
+        Guard("AddTextAsync", async () =>
+        {
+            var element = new PdfTextElement
+            {
+                PageNumber = PageNumber,
+
+                Bounds = BuildBounds(),
+
+                Text = TextValue,
+
+                Style = new PdfTextStyle
+                {
+                    FontFamily = FontFamily,
+                    FontSize = ParseDouble(SizeText),
+                    FontColor = FontColor,
+                    FontStyle = BuildFontStyle(),
+                    TextAlign = BuildAlign()
+                }
+            };
+
+            var result = await Viewer.AddTextAsync(element);
+
+            Remember(result);
+
+            Report("AddTextAsync", result);
+        });
+
+    // Add image API
+
+    private Task AddImage() =>
+     Guard("AddImageAsync", async () =>
+     {
+         var element = new PdfImageElement
+         {
+             PageNumber = PageNumber,
+
+             Bounds = BuildBounds(),
+
+             Format = ImageFormat,
+
+             ImageData = BuildImageData()
+         };
+
+         var result = await Viewer.AddImageAsync(element);
+
+         Remember(result);
+
+         Report("AddImageAsync", result);
+     });
+
+    // Delete APIs
+
+    private Task DeleteLastById() =>
+        Guard("DeleteContentsAsync(ids)", async () =>
+        {
+            await Viewer.DeleteContentsAsync(
+                new List<string>
+                {
+                    LastElement?.Id ?? ""
+                });
+
+            Report("DeleteContentsAsync(ids)", "Success");
+        });
+
+    private Task DeleteLastByObject() =>
+        Guard("DeleteContentsAsync(objects)", async () =>
+        {
+            await Viewer.DeleteContentsAsync(
+                new List<PdfContentElement>
+                {
+                    LastElement!
+                });
+
+            Report("DeleteContentsAsync(objects)", "Success");
+        });
+
+    private Task DeleteLastTwoById() =>
+        Guard("DeleteContentsAsync(two ids)", async () =>
+        {
+            await Viewer.DeleteContentsAsync(
+                new List<string>
+                {
+                    LastElement?.Id ?? "",
+                    PreviousElement?.Id ?? ""
+                });
+
+            Report("DeleteContentsAsync(two ids)", "Success");
+        });
+
+    private Task DeleteLastTwoByObject() =>
+        Guard("DeleteContentsAsync(two objects)", async () =>
+        {
+            await Viewer.DeleteContentsAsync(
+                new List<PdfContentElement>
+                {
+                    LastElement!,
+                    PreviousElement!
+                });
+
+            Report("DeleteContentsAsync(two objects)", "Success");
+        });
+
+    private Task DeleteAll() =>
+        Guard("DeleteContentsAsync(all)", async () =>
+        {
+            var items = await Viewer.GetContentsAsync();
+
+            var ids = new List<string>();
+
+            foreach (var item in items)
+            {
+                ids.Add(item.Id);
+            }
+
+            await Viewer.DeleteContentsAsync(ids);
+
+            Report("DeleteContentsAsync(all)", "Success", ids.Count);
+        });
+
+    private Task DeleteByTypedId() =>
+        Guard("DeleteContentsAsync(typed)", async () =>
+        {
+            await Viewer.DeleteContentsAsync(
+                new List<string>
+                {
+                    DeleteIdText
+                });
+
+            Report("DeleteContentsAsync(typed)", "Success");
+        });
+
+
+    // Reorder APIs
+
+    private Task Reorder(ContentOrderAction action) =>
+        Guard($"ReorderContentAsync({action})", async () =>
+        {
+            if (LastElement == null)
+            {
+                throw new InvalidOperationException(
+                    "Please add text or image content before reordering.");
+            }
+
+            await Viewer.ReorderContentAsync(LastElement, action);
+
+            Report($"ReorderContentAsync({action})", "Success");
+        });
+
+    private Task ReorderFirst() =>
+        Guard("ReorderContentAsync(first)", async () =>
+        {
+            var items = await Viewer.GetContentsAsync();
+
+            if (items.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "No content is available to reorder.");
+            }
+
+            await Viewer.ReorderContentAsync(
+                items[0],
+                ContentOrderAction.SendToBack);
+
+            Report("ReorderContentAsync(first)", "Success");
+        });
+
+}

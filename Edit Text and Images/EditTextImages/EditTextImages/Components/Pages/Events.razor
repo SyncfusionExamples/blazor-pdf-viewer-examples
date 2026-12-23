@@ -1,0 +1,1642 @@
+﻿@page "/events"
+@using System.Text.Json
+@using Syncfusion.Blazor.SfPdfViewer
+
+<div class="events-app">
+
+    <!-- HEADER -->
+    <header class="events-header">
+
+        <div class="brand">
+            <div class="brand-icon">PDF</div>
+
+            <div>
+                <h1>Content Editor Events</h1>
+                <p>Interactive Event Monitoring Showcase</p>
+            </div>
+        </div>
+
+        <div class="header-status">
+
+            <span class="status-pill @(IsContentEditorMode ? "enabled" : "disabled")">
+                <span class="status-dot"></span>
+                @(IsContentEditorMode ? "Editing Mode" : "Viewing Mode")
+            </span>
+
+            <span class="status-pill neutral">
+                @PageCount Pages
+            </span>
+
+        </div>
+
+    </header>
+
+    <!-- EVENT STATISTICS -->
+    <section class="stats-section">
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-icon blue">+</span>
+                <span class="stat-label">Content Added</span>
+            </div>
+
+            <div class="stat-number">@AddedCount</div>
+            <div class="stat-footer">ContentAdded</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-icon red">×</span>
+                <span class="stat-label">Content Deleted</span>
+            </div>
+
+            <div class="stat-number">@DeletedCount</div>
+            <div class="stat-footer">ContentDeleted</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-icon purple">↔</span>
+                <span class="stat-label">Properties Changed</span>
+            </div>
+
+            <div class="stat-number">@PropsCount</div>
+            <div class="stat-footer">ContentPropertiesChanged</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-icon orange">T</span>
+                <span class="stat-label">Text Edited</span>
+            </div>
+
+            <div class="stat-number">@EditedCount</div>
+            <div class="stat-footer">TextContentEdited</div>
+        </div>
+
+        <div class="stat-card">
+            <div class="stat-top">
+                <span class="stat-icon green">⇄</span>
+                <span class="stat-label">Mode Changes</span>
+            </div>
+
+            <div class="stat-number">@ModeChanges</div>
+            <div class="stat-footer">IsContentEditorModeChanged</div>
+        </div>
+
+    </section>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="events-workspace">
+
+        <!-- LEFT CONTROL PANEL -->
+        <aside class="control-panel">
+
+            <div class="panel-heading">
+                <h2>Event Controls</h2>
+                <p>Perform actions to trigger and monitor events.</p>
+            </div>
+
+            <!-- EDITING MODE -->
+            <div class="control-section">
+
+                <div class="section-title">
+                    <span class="section-number">01</span>
+                    Editing Mode
+                </div>
+
+                <p class="section-description">
+                    Switch between viewing and editing modes.
+                </p>
+
+                <div class="button-group">
+
+                    <button class="action-btn primary"
+                            @onclick="EnterMode"
+                            disabled="@IsContentEditorMode">
+                        Enter Edit Mode
+                    </button>
+
+                    <button class="action-btn secondary"
+                            @onclick="ExitMode"
+                            disabled="@(!IsContentEditorMode)">
+                        Exit Edit Mode
+                    </button>
+
+                </div>
+
+                <div class="info-box">
+                    Event:
+                    <strong>IsContentEditorModeChanged</strong>
+                </div>
+
+            </div>
+
+            <!-- ADD CONTENT -->
+            <div class="control-section">
+
+                <div class="section-title">
+                    <span class="section-number">02</span>
+                    Add Content
+                </div>
+
+                <p class="section-description">
+                    Insert text or image content into the PDF.
+                </p>
+
+                <button class="action-btn primary full"
+                        @onclick="AddText"
+                        disabled="@(!IsDocumentReady)">
+                    + Add Text
+                </button>
+
+                <button class="action-btn secondary full"
+                        @onclick="AddImage"
+                        disabled="@(!IsDocumentReady)">
+                    + Add Image
+                </button>
+
+                <div class="info-box">
+                    Event:
+                    <strong>ContentAdded</strong>
+                </div>
+
+            </div>
+
+            <!-- MODIFY CONTENT -->
+            <div class="control-section">
+
+                <div class="section-title">
+                    <span class="section-number">03</span>
+                    Modify Content
+                </div>
+
+                <p class="section-description">
+                    Change the stacking order of the last added content.
+                </p>
+
+                <button class="action-btn secondary full"
+                        @onclick="MoveLast"
+                        disabled="@(!IsDocumentReady || LastElement == null)">
+                    Bring Last Content to Front
+                </button>
+
+                <div class="info-box">
+                    Monitor:
+                    <strong>ContentPropertiesChanged</strong>
+                </div>
+
+                <p class="helper-text">
+                    You can also modify content directly in the PDF Viewer
+                    to observe property-change events.
+                </p>
+
+            </div>
+
+            <!-- DELETE CONTENT -->
+            <div class="control-section">
+
+                <div class="section-title">
+                    <span class="section-number">04</span>
+                    Delete Content
+                </div>
+
+                <p class="section-description">
+                    Remove the last added content or all editable content.
+                </p>
+
+                <button class="action-btn secondary full"
+                        @onclick="DeleteLast"
+                        disabled="@(!IsDocumentReady || LastElement == null)">
+                    Delete Last Content
+                </button>
+
+                <button class="action-btn danger full"
+                        @onclick="DeleteAll"
+                        disabled="@(!IsDocumentReady)">
+                    Delete All Content
+                </button>
+
+                <div class="info-box">
+                    Event:
+                    <strong>ContentDeleted</strong>
+                </div>
+
+            </div>
+
+            <!-- TEXT EDITING -->
+            <div class="control-section">
+
+                <div class="section-title">
+                    <span class="section-number">05</span>
+                    Text Editing
+                </div>
+
+                <p class="section-description">
+                    Enter content editing mode, select editable text in
+                    the PDF Viewer, and modify its text.
+                </p>
+
+                <div class="info-box">
+                    Event:
+                    <strong>TextContentEdited</strong>
+                </div>
+
+            </div>
+
+            <!-- RESET -->
+            <div class="control-section reset-section">
+
+                <button class="action-btn reset full"
+                        @onclick="Reset">
+                    Reset Event Statistics
+                </button>
+
+                <p class="helper-text">
+                    Clears event counters and logs without deleting PDF content.
+                </p>
+
+            </div>
+
+        </aside>
+
+        <!-- CENTER WORKSPACE -->
+        <main class="viewer-panel">
+
+            <div class="viewer-titlebar">
+
+                <div>
+                    <h2>Document Preview</h2>
+                    <p>PDF Succinctly.pdf</p>
+                </div>
+
+                <div class="viewer-meta">
+                    <span>Page Count: @PageCount</span>
+                </div>
+
+            </div>
+
+            <!-- PDF VIEWER -->
+            <div class="pdf-viewer-container">
+
+                <SfPdfViewer2 @ref="Viewer"
+                              ID="content-editor-events-viewer"
+                              DocumentPath="https://cdn.syncfusion.com/content/pdf/pdf-succinctly.pdf"
+                              Height="100%"
+                              Width="100%"
+                              EnableContentEditor="true"
+                              IsContentEditorMode="@IsContentEditorMode"
+                              IsContentEditorModeChanged="OnModeChanged">
+
+                    <PdfViewerEvents DocumentLoaded="DocumentLoaded"
+                                     ContentAdded="OnAdded"
+                                     ContentDeleted="OnDeleted"
+                                     ContentPropertiesChanged="OnPropertiesChanged"
+                                     TextContentEdited="OnTextEdited">
+                    </PdfViewerEvents>
+
+                </SfPdfViewer2>
+
+            </div>
+
+            <!-- EVENT ACTIVITY -->
+            <section class="activity-panel">
+
+                <div class="activity-header">
+
+                    <div>
+                        <h2>Event Activity</h2>
+                        <p>Live event notifications from the PDF Viewer</p>
+                    </div>
+
+                    <span class="activity-count">
+                        @EventLogs.Count Events
+                    </span>
+
+                </div>
+
+                @if (EventLogs.Count == 0)
+                {
+                    <div class="empty-state">
+                        <div class="empty-icon">◎</div>
+                        <h3>No events recorded</h3>
+                        <p>
+                            Perform an editing action to see events appear here.
+                        </p>
+                    </div>
+                }
+                else
+                {
+                    <div class="event-list">
+
+                        @foreach (var log in EventLogs)
+                        {
+                            <div class="event-entry">
+
+                                <div class="event-marker @log.CssClass">
+                                    @log.Icon
+                                </div>
+
+                                <div class="event-content">
+
+                                    <div class="event-entry-header">
+                                        <strong>@log.Name</strong>
+                                        <span>@log.Time</span>
+                                    </div>
+
+                                    <p>@log.Description</p>
+
+                                    @if (!string.IsNullOrEmpty(log.Details))
+                                    {
+                                        <pre class="event-json">@log.Details</pre>
+                                    }
+
+                                </div>
+
+                            </div>
+                        }
+
+                    </div>
+                }
+
+            </section>
+
+        </main>
+
+        <!-- RIGHT EVENT DETAILS -->
+        <aside class="details-panel">
+
+            <div class="panel-heading">
+                <h2>Event Details</h2>
+                <p>Latest event arguments and values</p>
+            </div>
+
+            <div class="detail-section">
+
+                <h3>Latest Event</h3>
+
+                <div class="detail-field">
+                    <label>Event Name</label>
+                    <div>@Display(LastEventName)</div>
+                </div>
+
+                <div class="detail-field">
+                    <label>Last Content ID</label>
+                    <div class="mono">@Display(LastId)</div>
+                </div>
+
+            </div>
+
+            <div class="detail-section">
+
+                <h3>Content Added</h3>
+
+                <div class="detail-field">
+                    <label>Page Number</label>
+                    <div>@Display(LastAddedPage)</div>
+                </div>
+
+                <div class="detail-field">
+                    <label>Content</label>
+                    <pre class="detail-json">@Display(LastAdded)</pre>
+                </div>
+
+            </div>
+
+            <div class="detail-section">
+
+                <h3>Content Deleted</h3>
+
+                <div class="detail-field">
+                    <label>Page Number</label>
+                    <div>@Display(LastDeletedPage)</div>
+                </div>
+
+                <div class="detail-field">
+                    <label>Content</label>
+                    <pre class="detail-json">@Display(LastDeleted)</pre>
+                </div>
+
+            </div>
+
+            <div class="detail-section">
+
+                <h3>Properties Changed</h3>
+
+                <div class="detail-field">
+                    <label>Changed Properties</label>
+                    <div>@Display(LastProps)</div>
+                </div>
+
+                <div class="detail-field">
+                    <label>Old Value</label>
+                    <pre class="detail-json">@Display(LastOld)</pre>
+                </div>
+
+                <div class="detail-field">
+                    <label>New Value</label>
+                    <pre class="detail-json">@Display(LastNew)</pre>
+                </div>
+
+            </div>
+
+            <div class="detail-section">
+
+                <h3>Text Edited</h3>
+
+                <div class="detail-field">
+                    <label>Page Number</label>
+                    <div>@Display(LastEditPage)</div>
+                </div>
+
+                <div class="detail-field">
+                    <label>Old Text</label>
+                    <div class="text-value">@Display(LastOldText)</div>
+                </div>
+
+                <div class="detail-field">
+                    <label>New Text</label>
+                    <div class="text-value">@Display(LastNewText)</div>
+                </div>
+
+            </div>
+
+            <div class="detail-section">
+
+                <h3>Event Sequence</h3>
+
+                <div class="sequence-box">
+                    @(Order.Count == 0 ? "No events yet" : string.Join(" → ", Order))
+                </div>
+
+            </div>
+
+            @if (!string.IsNullOrEmpty(LastError))
+            {
+                <div class="error-message">
+                    <strong>Operation Error</strong>
+                    <p>@LastError</p>
+                </div>
+            }
+
+        </aside>
+
+    </div>
+
+</div>
+
+<style>
+
+    * {
+        box-sizing: border-box;
+    }
+
+    html, body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #f4f6fa;
+    }
+
+    .events-app {
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        color: #1e293b;
+        background: #f4f6fa;
+    }
+
+    /* HEADER */
+
+    .events-header {
+        min-height: 76px;
+        flex-shrink: 0;
+        padding: 14px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        background: white;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+
+    .brand-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+        background: #2563eb;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 700;
+    }
+
+    .brand h1 {
+        font-size: 19px;
+        margin: 0;
+        font-weight: 650;
+    }
+
+    .brand p {
+        margin: 5px 0 0;
+        color: #64748b;
+        font-size: 12px;
+    }
+
+    .header-status {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    .status-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border-radius: 20px;
+        padding: 8px 13px;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+        .status-pill.enabled {
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .status-pill.disabled {
+            color: #475569;
+            background: #f1f5f9;
+        }
+
+        .status-pill.neutral {
+            color: #1d4ed8;
+            background: #eff6ff;
+        }
+
+    .status-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+    }
+
+    /* STATISTICS */
+
+    .stats-section {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 14px;
+        padding: 16px 20px;
+        flex-shrink: 0;
+    }
+
+    .stat-card {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 11px;
+        padding: 15px;
+        min-width: 0;
+    }
+
+    .stat-top {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .stat-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+        .stat-icon.blue {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .stat-icon.red {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .stat-icon.purple {
+            background: #f3e8ff;
+            color: #9333ea;
+        }
+
+        .stat-icon.orange {
+            background: #ffedd5;
+            color: #ea580c;
+        }
+
+        .stat-icon.green {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+    .stat-label {
+        font-size: 12px;
+        color: #64748b;
+        font-weight: 600;
+    }
+
+    .stat-number {
+        font-size: 28px;
+        font-weight: 700;
+        margin-top: 10px;
+        color: #0f172a;
+    }
+
+    .stat-footer {
+        font-size: 11px;
+        color: #94a3b8;
+        margin-top: 4px;
+        overflow-wrap: anywhere;
+    }
+
+    /* WORKSPACE */
+
+    .events-workspace {
+        display: grid;
+        grid-template-columns: 285px minmax(0, 1fr) 300px;
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        border-top: 1px solid #e2e8f0;
+    }
+
+    /* LEFT PANEL */
+
+    .control-panel {
+        background: white;
+        border-right: 1px solid #e2e8f0;
+        overflow-y: auto;
+        padding: 20px 16px;
+        min-width: 0;
+    }
+
+    .panel-heading {
+        margin-bottom: 22px;
+    }
+
+        .panel-heading h2 {
+            font-size: 15px;
+            margin: 0;
+            font-weight: 650;
+        }
+
+        .panel-heading p {
+            font-size: 12px;
+            color: #64748b;
+            line-height: 1.6;
+            margin: 6px 0 0;
+        }
+
+    .control-section {
+        border-bottom: 1px solid #e2e8f0;
+        padding-bottom: 20px;
+        margin-bottom: 20px;
+    }
+
+    .section-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        font-size: 13px;
+        font-weight: 650;
+    }
+
+    .section-number {
+        background: #eff6ff;
+        color: #2563eb;
+        padding: 5px 7px;
+        border-radius: 6px;
+        font-size: 11px;
+    }
+
+    .section-description {
+        font-size: 12px;
+        line-height: 1.6;
+        color: #64748b;
+        margin: 12px 0;
+    }
+
+    .button-group {
+        display: flex;
+        gap: 8px;
+    }
+
+        .button-group .action-btn {
+            flex: 1;
+        }
+
+    .action-btn {
+        padding: 10px 12px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        font-family: inherit;
+        margin-bottom: 8px;
+        transition: background 0.2s;
+    }
+
+        .action-btn.primary {
+            background: #2563eb;
+            color: white;
+        }
+
+            .action-btn.primary:hover {
+                background: #1d4ed8;
+            }
+
+        .action-btn.secondary {
+            background: white;
+            color: #334155;
+            border-color: #cbd5e1;
+        }
+
+            .action-btn.secondary:hover {
+                background: #eff6ff;
+                border-color: #93c5fd;
+            }
+
+        .action-btn.danger {
+            background: #dc2626;
+            color: white;
+        }
+
+            .action-btn.danger:hover {
+                background: #b91c1c;
+            }
+
+        .action-btn.reset {
+            background: #f1f5f9;
+            color: #334155;
+            border-color: #cbd5e1;
+        }
+
+        .action-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .action-btn.full {
+            width: 100%;
+        }
+
+    .info-box {
+        padding: 10px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        font-size: 11px;
+        color: #64748b;
+        line-height: 1.6;
+        margin-top: 8px;
+        overflow-wrap: anywhere;
+    }
+
+        .info-box strong {
+            display: block;
+            color: #2563eb;
+            font-size: 11px;
+        }
+
+    .helper-text {
+        font-size: 11px;
+        color: #94a3b8;
+        line-height: 1.6;
+        margin: 10px 0 0;
+    }
+
+    .reset-section {
+        border-bottom: none;
+    }
+
+    /* VIEWER PANEL */
+
+    .viewer-panel {
+        min-width: 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        gap: 14px;
+        overflow-y: auto;
+    }
+
+    .viewer-titlebar {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 14px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+        .viewer-titlebar h2 {
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .viewer-titlebar p {
+            font-size: 12px;
+            color: #64748b;
+            margin: 5px 0 0;
+        }
+
+    .viewer-meta {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    .pdf-viewer-container {
+        height: 560px;
+        min-height: 450px;
+        flex-shrink: 0;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        background: white;
+        overflow: hidden;
+    }
+
+    /* ACTIVITY PANEL */
+
+    .activity-panel {
+        background: white;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 18px;
+    }
+
+    .activity-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+    }
+
+        .activity-header h2 {
+            font-size: 15px;
+            margin: 0;
+        }
+
+        .activity-header p {
+            font-size: 12px;
+            color: #64748b;
+            margin: 5px 0 0;
+        }
+
+    .activity-count {
+        font-size: 11px;
+        background: #eff6ff;
+        color: #2563eb;
+        border-radius: 20px;
+        padding: 7px 11px;
+        white-space: nowrap;
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 35px 10px;
+        color: #94a3b8;
+    }
+
+    .empty-icon {
+        font-size: 35px;
+        margin-bottom: 10px;
+    }
+
+    .empty-state h3 {
+        font-size: 14px;
+        color: #475569;
+        margin: 0;
+    }
+
+    .empty-state p {
+        font-size: 12px;
+        margin-top: 8px;
+    }
+
+    .event-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        max-height: 350px;
+        overflow-y: auto;
+    }
+
+    .event-entry {
+        display: flex;
+        gap: 12px;
+        padding: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+    }
+
+    .event-marker {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        flex-shrink: 0;
+    }
+
+        .event-marker.blue {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .event-marker.red {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .event-marker.purple {
+            background: #f3e8ff;
+            color: #9333ea;
+        }
+
+        .event-marker.orange {
+            background: #ffedd5;
+            color: #ea580c;
+        }
+
+        .event-marker.green {
+            background: #dcfce7;
+            color: #16a34a;
+        }
+
+    .event-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .event-entry-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+    }
+
+        .event-entry-header strong {
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .event-entry-header span {
+            font-size: 11px;
+            color: #94a3b8;
+            white-space: nowrap;
+        }
+
+    .event-content p {
+        font-size: 12px;
+        color: #64748b;
+        margin: 6px 0 0;
+        overflow-wrap: anywhere;
+    }
+
+    .event-json {
+        font-size: 11px;
+        color: #475569;
+        background: #e2e8f0;
+        padding: 10px;
+        border-radius: 6px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 150px;
+        overflow: auto;
+    }
+
+    /* RIGHT PANEL */
+
+    .details-panel {
+        background: white;
+        border-left: 1px solid #e2e8f0;
+        padding: 20px 16px;
+        overflow-y: auto;
+        min-width: 0;
+    }
+
+    .detail-section {
+        margin-bottom: 20px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+
+        .detail-section h3 {
+            font-size: 13px;
+            margin: 0 0 14px;
+            color: #1e293b;
+        }
+
+    .detail-field {
+        margin-bottom: 12px;
+    }
+
+        .detail-field label {
+            display: block;
+            font-size: 11px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .detail-field > div {
+            font-size: 12px;
+            color: #334155;
+            overflow-wrap: anywhere;
+        }
+
+    .mono {
+        font-family: Consolas, monospace;
+    }
+
+    .detail-json {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        padding: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 180px;
+        overflow: auto;
+        color: #334155;
+    }
+
+    .text-value {
+        background: #f8fafc;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid #e2e8f0;
+    }
+
+    .sequence-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 7px;
+        padding: 12px;
+        font-size: 11px;
+        color: #475569;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+
+    .error-message {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        padding: 12px;
+        color: #b91c1c;
+        font-size: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    /* RESPONSIVE */
+
+    @@media (max-width: 1350px) {
+
+        .events-workspace {
+            grid-template-columns: 260px minmax(0, 1fr) 270px;
+        }
+
+        .stats-section {
+            gap: 10px;
+        }
+    }
+
+    @@media (max-width: 1050px) {
+
+        .events-app {
+            height: auto;
+            min-height: 100vh;
+        }
+
+        .events-workspace {
+            grid-template-columns: 270px minmax(0, 1fr);
+            overflow: visible;
+        }
+
+        .details-panel {
+            grid-column: 1 / -1;
+            border-left: none;
+            border-top: 1px solid #e2e8f0;
+            overflow: visible;
+        }
+
+        .viewer-panel {
+            overflow: visible;
+        }
+
+        .stats-section {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 700px) {
+
+        .events-header {
+            flex-wrap: wrap;
+        }
+
+        .stats-section {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .events-workspace {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-panel {
+            border-right: none;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .viewer-panel {
+            padding: 12px;
+        }
+
+        .pdf-viewer-container {
+            height: 500px;
+            min-height: 400px;
+        }
+    }
+
+</style>
+
+@code {
+
+    private const string PngBase64 =
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+
+    private SfPdfViewer2 Viewer = default!;
+
+    private bool IsContentEditorMode { get; set; }
+
+    private bool IsDocumentReady { get; set; }
+
+    private int PageCount { get; set; }
+
+    // Event counters
+
+    private int ModeChanges { get; set; }
+    private int AddedCount { get; set; }
+    private int DeletedCount { get; set; }
+    private int PropsCount { get; set; }
+    private int EditedCount { get; set; }
+
+    // Content added
+
+    private string LastAdded { get; set; } = "";
+    private string LastAddedPage { get; set; } = "";
+
+    // Content deleted
+
+    private string LastDeleted { get; set; } = "";
+    private string LastDeletedPage { get; set; } = "";
+
+    // Properties changed
+
+    private string LastProps { get; set; } = "";
+    private string LastOld { get; set; } = "";
+    private string LastNew { get; set; } = "";
+
+    // Text edited
+
+    private string LastOldText { get; set; } = "";
+    private string LastNewText { get; set; } = "";
+    private string LastEditPage { get; set; } = "";
+
+    // General information
+
+    private string LastId { get; set; } = "";
+    private string LastEventName { get; set; } = "";
+    private string LastError { get; set; } = "";
+
+    private List<string> Order { get; set; } = new();
+
+    private List<EventLogItem> EventLogs { get; set; } = new();
+
+    private PdfContentElement? LastElement;
+
+    private int Counter;
+
+    private const int MaxEventLogs = 100;
+
+    private static readonly JsonSerializerOptions JsonOptions =
+        new JsonSerializerOptions
+        {
+            WriteIndented = true
+        };
+
+    // Event log model
+
+    private class EventLogItem
+    {
+        public string Name { get; set; } = "";
+        public string Description { get; set; } = "";
+        public string Details { get; set; } = "";
+        public string Time { get; set; } = "";
+        public string CssClass { get; set; } = "";
+        public string Icon { get; set; } = "";
+    }
+
+    // Helper methods
+
+    private static string Display(string? value)
+    {
+        return string.IsNullOrEmpty(value) ? "N/A" : value;
+    }
+
+    private static string Serialize(PdfContentElement? element)
+    {
+        if (element == null)
+            return "";
+
+        return JsonSerializer.Serialize(
+            element,
+            element.GetType(),
+            JsonOptions);
+    }
+
+    private void AddEventLog(
+        string name,
+        string description,
+        string details,
+        string cssClass,
+        string icon)
+    {
+        LastEventName = name;
+
+        EventLogs.Insert(0, new EventLogItem
+        {
+            Name = name,
+            Description = description,
+            Details = details,
+            Time = DateTime.Now.ToString("HH:mm:ss"),
+            CssClass = cssClass,
+            Icon = icon
+        });
+
+        if (EventLogs.Count > MaxEventLogs)
+        {
+            EventLogs.RemoveAt(EventLogs.Count - 1);
+        }
+    }
+
+    private async Task Execute(
+        Func<Task> action)
+    {
+        try
+        {
+            LastError = "";
+
+            await action();
+        }
+        catch (Exception ex)
+        {
+            LastError = $"{ex.GetType().Name}: {ex.Message}";
+        }
+    }
+
+    // Document loaded
+
+    private Task DocumentLoaded(LoadEventArgs args)
+    {
+        PageCount = Viewer.PageCount;
+
+        IsDocumentReady = PageCount > 0;
+
+        LastElement = null;
+        LastId = "";
+
+        return Task.CompletedTask;
+    }
+
+    // Mode changed event
+
+    private void OnModeChanged(bool value)
+    {
+        if (IsContentEditorMode == value)
+            return;
+
+        IsContentEditorMode = value;
+
+        ModeChanges++;
+
+        Order.Add("mode");
+
+        AddEventLog(
+            "IsContentEditorModeChanged",
+            value
+                ? "Content editing mode enabled."
+                : "Content editing mode disabled.",
+            $"IsContentEditorMode: {value}",
+            "green",
+            "⇄");
+    }
+
+    // Content added event
+
+    private void OnAdded(ContentAddedEventArgs args)
+    {
+        AddedCount++;
+
+        Order.Add("added");
+
+        LastAdded = Serialize(args.Content);
+
+        LastAddedPage = args.PageNumber.ToString();
+
+        if (args.Content != null)
+        {
+            LastElement = args.Content;
+            LastId = args.Content.Id ?? "";
+        }
+
+        AddEventLog(
+            "ContentAdded",
+            $"Content added on page {args.PageNumber}.",
+            LastAdded,
+            "blue",
+            "+");
+    }
+
+    // Content deleted event
+
+    private void OnDeleted(ContentDeletedEventArgs args)
+    {
+        DeletedCount++;
+
+        Order.Add("deleted");
+
+        LastDeleted = Serialize(args.Content);
+
+        LastDeletedPage = args.PageNumber.ToString();
+
+        if (args.Content != null &&
+            LastElement?.Id == args.Content.Id)
+        {
+            LastElement = null;
+            LastId = "";
+        }
+
+        AddEventLog(
+            "ContentDeleted",
+            $"Content deleted from page {args.PageNumber}.",
+            LastDeleted,
+            "red",
+            "×");
+    }
+
+    // Content properties changed event
+
+    private void OnPropertiesChanged(
+        ContentPropertiesChangedEventArgs args)
+    {
+        PropsCount++;
+
+        Order.Add("props");
+
+        LastProps = args.ChangedProperties == null
+            ? ""
+            : string.Join(", ", args.ChangedProperties);
+
+        LastOld = Serialize(args.OldValue);
+
+        LastNew = Serialize(args.NewValue);
+
+        AddEventLog(
+            "ContentPropertiesChanged",
+            $"Properties changed: {LastProps}",
+            $"Old Value:\n{LastOld}\n\nNew Value:\n{LastNew}",
+            "purple",
+            "↔");
+    }
+
+    // Text content edited event
+
+    private void OnTextEdited(
+        TextContentEditedEventArgs args)
+    {
+        EditedCount++;
+
+        Order.Add("edited");
+
+        LastOldText = args.OldText ?? "";
+
+        LastNewText = args.NewText ?? "";
+
+        LastEditPage = args.PageNumber.ToString();
+
+        AddEventLog(
+            "TextContentEdited",
+            $"Text edited on page {args.PageNumber}.",
+            $"Old Text: {LastOldText}\nNew Text: {LastNewText}",
+            "orange",
+            "T");
+    }
+
+    // Add text
+
+    private Task AddText() =>
+        Execute(async () =>
+        {
+            Counter++;
+
+            var result = await Viewer.AddTextAsync(
+                new PdfTextElement
+                {
+                    PageNumber = 1,
+
+                    Bounds = new Bound
+                    {
+                        X = 100,
+                        Y = 100 + (Counter * 40),
+                        Width = 200,
+                        Height = 30
+                    },
+
+                    Text = $"Event Text {Counter}",
+
+                    Style = new PdfTextStyle
+                    {
+                        FontSize = 14,
+                        FontColor = "#2563EB"
+                    }
+                });
+
+            if (result != null)
+            {
+                LastElement = result;
+                LastId = result.Id ?? "";
+            }
+        });
+
+    // Add image
+
+    private Task AddImage() =>
+        Execute(async () =>
+        {
+            Counter++;
+
+            var result = await Viewer.AddImageAsync(
+                new PdfImageElement
+                {
+                    PageNumber = 1,
+
+                    Bounds = new Bound
+                    {
+                        X = 350,
+                        Y = 100 + (Counter * 40),
+                        Width = 80,
+                        Height = 80
+                    },
+
+                    Format = "PNG",
+
+                    ImageData = Convert.FromBase64String(PngBase64)
+                });
+
+            if (result != null)
+            {
+                LastElement = result;
+                LastId = result.Id ?? "";
+            }
+        });
+
+    // Reorder last content
+
+    private Task MoveLast() =>
+        Execute(async () =>
+        {
+            if (LastElement == null)
+            {
+                throw new InvalidOperationException(
+                    "Please add content before reordering.");
+            }
+
+            await Viewer.ReorderContentAsync(
+                LastElement,
+                ContentOrderAction.BringToFront);
+        });
+
+    // Delete last content
+
+    private Task DeleteLast() =>
+        Execute(async () =>
+        {
+            if (LastElement == null)
+            {
+                throw new InvalidOperationException(
+                    "No content is available to delete.");
+            }
+
+            await Viewer.DeleteContentsAsync(
+                new List<PdfContentElement>
+                {
+                    LastElement
+                });
+
+            LastElement = null;
+            LastId = "";
+        });
+
+    // Delete all content
+
+    private Task DeleteAll() =>
+        Execute(async () =>
+        {
+            var contents = await Viewer.GetContentsAsync();
+
+            var ids = new List<string>();
+
+            foreach (var item in contents)
+            {
+                if (!string.IsNullOrEmpty(item.Id))
+                {
+                    ids.Add(item.Id);
+                }
+            }
+
+            if (ids.Count == 0)
+                return;
+
+            await Viewer.DeleteContentsAsync(ids);
+
+            LastElement = null;
+            LastId = "";
+        });
+
+    // Editing mode controls
+
+    private void EnterMode()
+    {
+        IsContentEditorMode = true;
+    }
+
+    private void ExitMode()
+    {
+        IsContentEditorMode = false;
+    }
+
+    // Reset event statistics
+
+    private void Reset()
+    {
+        AddedCount = 0;
+        DeletedCount = 0;
+        PropsCount = 0;
+        EditedCount = 0;
+        ModeChanges = 0;
+
+        LastAdded = "";
+        LastAddedPage = "";
+
+        LastDeleted = "";
+        LastDeletedPage = "";
+
+        LastProps = "";
+        LastOld = "";
+        LastNew = "";
+
+        LastOldText = "";
+        LastNewText = "";
+        LastEditPage = "";
+
+        LastEventName = "";
+        LastError = "";
+
+        Order.Clear();
+
+        EventLogs.Clear();
+    }
+}
